@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "موقع الأنيمي"
+description = "موقع ويب عربي لعالم الأنيمي، مبني على فكرة بوت تيليغرام للأنيمي. يتيح للمستخدمين البحث عن الأنيميات عبر AniList API، تصفح الشائع والجديد، عرض تفاصيل كل أنيمي وحلقاته، إضافة للمفضلة، وتصفح التصنيفات. واجهة عربية RTL بتصميم داكن احترافي."
+version = "1.0.0"
+id = "artifacts/anime-web"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 24976
+
+[services.development]
+run = "pnpm --filter @workspace/anime-web run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/anime-web", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/anime-web/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24976"
+BASE_PATH = "/"

@@ -14,12 +14,17 @@ export function watchPlatforms(anime: Pick<AnimeDetails, 'externalLinks'>): Watc
   });
 }
 
+/** number يكون null للحلقات الخاصة التي ليس لها رقم. */
+export type WatchEpisode = WatchLink & { number: string | null; site: string };
+
 /** روابط الحلقات على المنصات الرسمية، من الأولى للأخيرة. */
-export function watchEpisodes(anime: Pick<AnimeDetails, 'streamingEpisodes'>): WatchLink[] {
-  const number = (label: string) => Number(/episode\s+(\d+(?:\.\d+)?)/i.exec(label)?.[1] ?? Infinity);
+export function watchEpisodes(anime: Pick<AnimeDetails, 'streamingEpisodes'>): WatchEpisode[] {
+  const order = (episode: WatchEpisode) => (episode.number === null ? Infinity : Number(episode.number));
   return (anime.streamingEpisodes ?? [])
-    .flatMap(({ title, url, site }) => (isWebUrl(url) ? [{ label: title || site || 'حلقة', url }] : []))
-    .map((link) => ({ link, order: number(link.label) }))
-    .sort((a, b) => (a.order === b.order ? 0 : a.order - b.order))
-    .map(({ link }) => link);
+    .flatMap(({ title, url, site }) => {
+      if (!isWebUrl(url)) return [];
+      const number = /episode\s+(\d+(?:\.\d+)?)/i.exec(title ?? '')?.[1] ?? null;
+      return [{ label: title || site || 'حلقة', url, site: site || 'المنصة', number }];
+    })
+    .sort((a, b) => (order(a) === order(b) ? 0 : order(a) - order(b)));
 }

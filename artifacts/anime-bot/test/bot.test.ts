@@ -107,6 +107,20 @@ test('شاهد الحلقات: مرتبة، بصفحات، ومن المنصات
   assert.equal(buttons(second.payload)[1]!.url, 'https://cr.test/12');
 });
 
+test('ابدأ المشاهدة يفتح صفحة الحلقات في الخاص، وزراً عادياً في القروب', async () => {
+  const t = await setup();
+  const find = (payload: unknown) => buttons(payload).find((b) => b.text.includes('ابدأ المشاهدة'))!;
+  assert.equal(find((await t.press('a:5'))[0]!.payload).web_app?.url, 'https://anime.test/watch/5');
+  assert.equal(find((await t.press('a:5', 'supergroup'))[0]!.payload).callback_data, 'w:5:1');
+});
+
+test('/movies يطلب الأفلام فقط ويكمل للصفحة التالية', async () => {
+  const t = await setup();
+  const [call] = await t.text('/movies');
+  assert.equal(t.requests[0]!.variables.format, 'MOVIE');
+  assert.ok(buttons(call!.payload).some((b) => b.callback_data === 'l:movies:2'));
+});
+
 test('عطل AniList يعطي رسالة مفهومة ويغلق مؤشر الزر', async () => {
   const t = await setup({ anilistStatus: 500 });
   const calls = await t.press('l:top:1');

@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'wouter';
-import { CalendarDays, Grid, Heart, Home, Search, Send } from 'lucide-react';
+import { CalendarDays, Film, Grid, Heart, Home, Search, Send } from 'lucide-react';
 import { SITE_NAME } from '@/hooks/usePageTitle';
 import { botLink } from '@/lib/telegram';
 import { cn } from '@/lib/utils';
@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils';
 const NAV_LINKS = [
   { href: '/', label: 'الرئيسية', icon: Home },
   { href: '/search', label: 'البحث', icon: Search },
+  { href: '/movies', label: 'الأفلام', icon: Film },
   { href: '/categories', label: 'التصنيفات', icon: Grid },
   { href: '/schedule', label: 'المواعيد', icon: CalendarDays },
   { href: '/favorites', label: 'المفضلة', icon: Heart },

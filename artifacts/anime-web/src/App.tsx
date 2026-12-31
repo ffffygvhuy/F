@@ -9,8 +9,10 @@ import { AnimePage } from '@/pages/AnimePage';
 import { Categories } from '@/pages/Categories';
 import { Favorites } from '@/pages/Favorites';
 import { Home } from '@/pages/Home';
+import { Movies } from '@/pages/Movies';
 import { Schedule } from '@/pages/Schedule';
 import { Search } from '@/pages/Search';
+import { Watch } from '@/pages/Watch';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -39,7 +41,10 @@ function NotFound() {
 
 function ScrollToTop() {
   const [location] = useLocation();
-  useEffect(() => window.scrollTo(0, 0), [location]);
+  useEffect(() => {
+    // الأقواس ضرورية: scrollTo يرجع Promise في المتصفحات الحديثة، وReact يظنه دالة تنظيف.
+    window.scrollTo(0, 0);
+  }, [location]);
   return null;
 }
 
@@ -54,9 +59,11 @@ export default function App() {
             <Route path="/" component={Home} />
             <Route path="/search" component={Search} />
             <Route path="/categories" component={Categories} />
+            <Route path="/movies" component={Movies} />
             <Route path="/schedule" component={Schedule} />
             <Route path="/favorites" component={Favorites} />
             <Route path="/anime/:id" component={AnimePage} />
+            <Route path="/watch/:id" component={Watch} />
             <Route component={NotFound} />
           </Switch>
         </div>

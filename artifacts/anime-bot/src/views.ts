@@ -65,9 +65,10 @@ export function homeView(siteUrl: string | null): View {
     .text('🌸 أنمي الموسم', 'l:season:1')
     .text('📅 حلقات اليوم', 'day:0')
     .row()
+    .text('🎬 أفلام الأنمي', 'l:movies:1')
     .text('🎭 التصنيفات', 'genres')
-    .text('🎲 اقترح لي', 'random')
     .row()
+    .text('🎲 اقترح لي', 'random')
     .text('❤️ مفضلتي', 'fav:1');
   if (siteUrl) keyboard.row().url('🌐 افتح الموقع', siteUrl);
 
@@ -90,6 +91,7 @@ export const HELP_TEXT = [
   '/search اسم الأنمي — بحث',
   '/trending — الرائج الآن',
   '/top — الأعلى تقييماً',
+  '/movies — مكتبة أفلام الأنمي',
   '/season — أنمي الموسم الحالي',
   '/today — حلقات اليوم',
   '/genres — التصنيفات',
@@ -187,13 +189,17 @@ export function detailsKeyboard(
   anime: AnimeDetails,
   isFavorite: boolean,
   siteUrl: string | null,
+  isPrivate: boolean,
 ): InlineKeyboard {
   const keyboard = new InlineKeyboard().text(
     isFavorite ? '💔 إزالة من المفضلة' : '❤️ أضف للمفضلة',
     `f:${anime.id}`,
   );
   if (watchPlatforms(anime).length || watchEpisodes(anime).length) {
-    keyboard.row().text('📺 شاهد الحلقات', `w:${anime.id}:1`);
+    keyboard.row();
+    // تيليجرام يسمح بفتح صفحة الحلقات داخله في المحادثات الخاصة فقط.
+    if (siteUrl && isPrivate) keyboard.webApp('▶️ ابدأ المشاهدة', `${siteUrl}/watch/${anime.id}`);
+    else keyboard.text('▶️ ابدأ المشاهدة', `w:${anime.id}:1`);
   }
   keyboard.row();
   if (anime.description) keyboard.text('📖 القصة', `s:${anime.id}`);

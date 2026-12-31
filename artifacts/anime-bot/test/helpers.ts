@@ -132,5 +132,5 @@ export async function setup(options: { anilistStatus?: number; items?: object[];
   return { bot, store, file, anilist, requests, calls, failures, send, text, press };
 }
 
-export const buttons = (payload: any): { text: string; callback_data?: string; url?: string }[] =>
+export const buttons = (payload: any): { text: string; callback_data?: string; url?: string; web_app?: { url: string } }[] =>
   payload.reply_markup.inline_keyboard.flat();

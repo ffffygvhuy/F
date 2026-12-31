@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Heart, Send } from 'lucide-react';
+import { Heart, Play, Send } from 'lucide-react';
 import { Link, useParams } from 'wouter';
 import {
   episodesLabel,
@@ -77,8 +77,7 @@ function Details({ anime }: { anime: AnimeDetails }) {
     m && !m.isAdult ? [m] : [],
   );
 
-  const platforms = watchPlatforms(anime);
-  const episodes = watchEpisodes(anime);
+  const canWatch = watchPlatforms(anime).length > 0 || watchEpisodes(anime).length > 0;
 
   const facts = [
     ['التقييم', anime.averageScore && `${anime.averageScore}%`],
@@ -135,11 +134,17 @@ function Details({ anime }: { anime: AnimeDetails }) {
             </div>
 
             <div className="mt-6 flex flex-wrap gap-3">
+              {canWatch && (
+                <Link href={`/watch/${anime.id}`} className={cn(BUTTON, 'gap-2')}>
+                  <Play className="h-5 w-5 fill-current" />
+                  ابدأ المشاهدة
+                </Link>
+              )}
               <button
                 type="button"
                 onClick={() => toggleFavorite(anime)}
                 aria-pressed={isFav}
-                className={cn(BUTTON, 'gap-2', isFav && 'border border-border bg-card hover:bg-muted')}
+                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border bg-card px-6 font-bold hover:border-primary"
               >
                 <Heart className={cn('h-5 w-5', isFav && 'fill-destructive text-destructive')} />
                 {isFav ? 'في المفضلة' : 'أضف للمفضلة'}
@@ -180,38 +185,6 @@ function Details({ anime }: { anime: AnimeDetails }) {
             </div>
           ))}
         </dl>
-
-        {(platforms.length > 0 || episodes.length > 0) && (
-          <Section title="شاهد الحلقات">
-            <p className="-mt-3 mb-4 text-sm text-muted-foreground">
-              روابط لمنصات رسمية، وتوفرها يختلف حسب دولتك.
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {platforms.map(({ label, url }) => (
-                <a key={url} href={url} target="_blank" rel="noreferrer" className={BUTTON}>
-                  {label}
-                </a>
-              ))}
-            </div>
-            {episodes.length > 0 && (
-              <ul className="mt-5 grid max-h-96 gap-2 overflow-y-auto sm:grid-cols-2">
-                {episodes.map(({ label, url }, i) => (
-                  <li key={i}>
-                    <a
-                      href={url}
-                      target="_blank"
-                      rel="noreferrer"
-                      dir="auto"
-                      className="flex min-h-11 items-center rounded-lg border border-border bg-card px-4 py-2 text-sm font-medium hover:border-primary"
-                    >
-                      {label}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Section>
-        )}
 
         {anime.description && (
           <Section title="القصة">

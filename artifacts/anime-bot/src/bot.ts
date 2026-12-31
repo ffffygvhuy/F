@@ -39,6 +39,7 @@ export const COMMANDS = [
   { command: 'search', description: 'ابحث عن أنمي' },
   { command: 'trending', description: 'الرائج الآن' },
   { command: 'top', description: 'الأعلى تقييماً' },
+  { command: 'movies', description: 'مكتبة أفلام الأنمي' },
   { command: 'season', description: 'أنمي الموسم الحالي' },
   { command: 'today', description: 'حلقات اليوم' },
   { command: 'genres', description: 'التصنيفات' },
@@ -105,6 +106,10 @@ export function createBot({ config, anilist, store, botConfig }: Deps): Bot {
   const lists: Record<string, () => { heading: string; filters: AnimeFilters }> = {
     trend: () => ({ heading: '🔥 الرائج الآن', filters: { sort: 'TRENDING_DESC' } }),
     top: () => ({ heading: '🏆 الأعلى تقييماً', filters: { sort: 'SCORE_DESC' } }),
+    movies: () => ({
+      heading: '🎬 مكتبة أفلام الأنمي',
+      filters: { format: 'MOVIE', sort: 'POPULARITY_DESC' },
+    }),
     season: () => {
       const now = currentSeason();
       return {
@@ -131,7 +136,12 @@ export function createBot({ config, anilist, store, botConfig }: Deps): Bot {
     const caption = detailsCaption(anime, timeZone);
     const options = {
       parse_mode: 'HTML',
-      reply_markup: detailsKeyboard(anime, !!ctx.from && store.isFavorite(ctx.from.id, id), siteUrl),
+      reply_markup: detailsKeyboard(
+        anime,
+        !!ctx.from && store.isFavorite(ctx.from.id, id),
+        siteUrl,
+        ctx.chat?.type === 'private',
+      ),
     } as const;
     const photo = anime.coverImage.extraLarge ?? anime.coverImage.large;
     if (photo) {
@@ -191,6 +201,7 @@ export function createBot({ config, anilist, store, botConfig }: Deps): Bot {
   });
   bot.command('trending', (ctx) => showNamedList(ctx, 'trend'));
   bot.command('top', (ctx) => showNamedList(ctx, 'top'));
+  bot.command('movies', (ctx) => showNamedList(ctx, 'movies'));
   bot.command('season', (ctx) => showNamedList(ctx, 'season'));
   bot.command('today', (ctx) => showDay(ctx, 0));
   bot.command('genres', (ctx) => show(ctx, genresView()));
@@ -202,7 +213,7 @@ export function createBot({ config, anilist, store, botConfig }: Deps): Bot {
   bot.callbackQuery('home', (ctx) => show(ctx, homeView(siteUrl)));
   bot.callbackQuery('genres', (ctx) => show(ctx, genresView()));
   bot.callbackQuery('random', sendRandom);
-  bot.callbackQuery(/^l:(trend|top|season):(\d+)$/, (ctx) =>
+  bot.callbackQuery(/^l:(trend|top|season|movies):(\d+)$/, (ctx) =>
     showNamedList(ctx, ctx.match[1]!, Number(ctx.match[2])),
   );
   bot.callbackQuery(/^g:(.+):(\d+)$/, async (ctx) => {
@@ -262,7 +273,7 @@ export function createBot({ config, anilist, store, botConfig }: Deps): Bot {
     );
     // في القروبات الزر مشترك بين الجميع، فلا نغيّر نصه حسب شخص واحد.
     if (result !== 'full' && ctx.chat?.type === 'private') {
-      const reply_markup = detailsKeyboard(anime, result === 'added', siteUrl);
+      const reply_markup = detailsKeyboard(anime, result === 'added', siteUrl, true);
       await ignoreUnchanged(ctx.editMessageReplyMarkup({ reply_markup }));
     }
   });

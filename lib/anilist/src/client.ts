@@ -39,6 +39,8 @@ const DETAILS_QUERY = `query ($id: Int) {
     studios(isMain: true) { nodes { name } }
     characters(sort: [ROLE, RELEVANCE], perPage: 12) { nodes { id name { full } image { medium } } }
     trailer { id site }
+    externalLinks { id site url type language isDisabled }
+    streamingEpisodes { title url site }
     relations { edges { relationType node { type ${CARD_FIELDS} } } }
     recommendations(sort: RATING_DESC, perPage: 10) {
       nodes { mediaRecommendation { ${CARD_FIELDS} } }

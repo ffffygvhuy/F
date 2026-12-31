@@ -11,6 +11,8 @@ import {
   GENRES_AR,
   plainDescription,
   trailerUrl,
+  watchEpisodes,
+  watchPlatforms,
   type AiringItem,
   type Anime,
   type AnimeDetails,
@@ -19,6 +21,7 @@ import type { UserData } from './store';
 
 export const MAX_CALLBACK_BYTES = 64;
 const FAVORITES_PER_PAGE = 10;
+const EPISODES_PER_PAGE = 10;
 /** يثبّت اتجاه السطر من اليمين حتى لو بدأ باسم إنجليزي. */
 const RLM = '\u200F';
 
@@ -189,6 +192,9 @@ export function detailsKeyboard(
     isFavorite ? '💔 إزالة من المفضلة' : '❤️ أضف للمفضلة',
     `f:${anime.id}`,
   );
+  if (watchPlatforms(anime).length || watchEpisodes(anime).length) {
+    keyboard.row().text('📺 شاهد الحلقات', `w:${anime.id}:1`);
+  }
   keyboard.row();
   if (anime.description) keyboard.text('📖 القصة', `s:${anime.id}`);
   if (anime.characters.nodes.length) keyboard.text('👥 الشخصيات', `c:${anime.id}`);
@@ -207,6 +213,40 @@ export const recommended = (anime: AnimeDetails): Anime[] =>
 
 export const relatedAnime = (anime: AnimeDetails) =>
   anime.relations.edges.filter(({ node }) => node.type === 'ANIME' && !node.isAdult).slice(0, 10);
+
+/** كل حلقة زر يفتحها مباشرة في المنصة الرسمية. */
+export function watchView(anime: AnimeDetails, requestedPage: number): View {
+  const platforms = watchPlatforms(anime);
+  const episodes = watchEpisodes(anime);
+  const pages = Math.max(1, Math.ceil(episodes.length / EPISODES_PER_PAGE));
+  const page = Math.min(Math.max(1, requestedPage), pages);
+
+  const keyboard = new InlineKeyboard();
+  const shown = episodes.slice((page - 1) * EPISODES_PER_PAGE, page * EPISODES_PER_PAGE);
+  for (const { label, url } of shown) keyboard.url(`▶️ ${truncate(label, 60)}`, url).row();
+  pager(
+    keyboard,
+    page > 1 ? `w:${anime.id}:${page - 1}` : null,
+    page < pages ? `w:${anime.id}:${page + 1}` : null,
+  );
+  platforms.slice(0, 12).forEach(({ label, url }, i) => {
+    if (i % 2 === 0) keyboard.row();
+    keyboard.url(`🌐 ${truncate(label, 40)}`, url);
+  });
+  keyboard.row().text('ℹ️ التفاصيل', `a:${anime.id}`);
+
+  const text = [
+    `📺 ${bold(getDisplayTitle(anime.title))}`,
+    '',
+    episodes.length
+      ? `الحلقات المتوفرة: ${episodes.length}${pages > 1 ? ` (صفحة ${page} من ${pages})` : ''}`
+      : platforms.length
+        ? 'اختر المنصة لفتح الحلقات:'
+        : 'لا توجد منصة رسمية معروفة لهذا الأنمي حالياً.',
+    (episodes.length || platforms.length) && 'الروابط لمنصات رسمية، وتوفرها يختلف حسب دولتك.',
+  ];
+  return { text: text.filter((line) => typeof line === 'string').join('\n'), keyboard };
+}
 
 export function storyText(anime: AnimeDetails): string {
   const story = truncate(plainDescription(anime.description), 3000);
@@ -301,6 +341,8 @@ export function favoritesView(user: UserData, requestedPage: number): View {
 export function episodeAlert(item: AiringItem): View {
   return {
     text: `🔔 نزلت الحلقة ${item.episode} من ${bold(getDisplayTitle(item.media.title))}`,
-    keyboard: new InlineKeyboard().text('التفاصيل', `a:${item.media.id}`),
+    keyboard: new InlineKeyboard()
+      .text('📺 شاهد الحلقات', `w:${item.media.id}:1`)
+      .text('ℹ️ التفاصيل', `a:${item.media.id}`),
   };
 }

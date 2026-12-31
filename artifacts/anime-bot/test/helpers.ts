@@ -32,6 +32,17 @@ export const fullCard = (id: number, extra: object = {}) => ({
   siteUrl: `https://anilist.co/anime/${id}`,
   studios: { nodes: [{ name: 'MAPPA' }] },
   characters: { nodes: [{ id: 1, name: { full: 'Luffy' }, image: { medium: null } }] },
+  externalLinks: [
+    { id: 1, site: 'Crunchyroll', url: 'https://cr.test/x', type: 'STREAMING', language: null, isDisabled: false },
+    { id: 2, site: 'Twitter', url: 'https://tw.test', type: 'SOCIAL', language: null, isDisabled: false },
+    { id: 3, site: 'Bad', url: 'javascript:alert(1)', type: 'STREAMING', language: null, isDisabled: false },
+  ],
+  // AniList يرجعها من الأحدث للأقدم.
+  streamingEpisodes: Array.from({ length: 12 }, (_, i) => ({
+    title: `Episode ${12 - i} - T`,
+    url: `https://cr.test/${12 - i}`,
+    site: 'Crunchyroll',
+  })),
   trailer: { id: 'abc', site: 'youtube' },
   relations: { edges: [{ relationType: 'SEQUEL', node: { ...card(id + 1), type: 'ANIME' } }] },
   recommendations: { nodes: [{ mediaRecommendation: card(id + 2) }, { mediaRecommendation: null }] },

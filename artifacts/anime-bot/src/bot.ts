@@ -28,6 +28,7 @@ import {
   scheduleView,
   storyText,
   truncate,
+  watchView,
   type View,
 } from './views';
 
@@ -212,6 +213,11 @@ export function createBot({ config, anilist, store, botConfig }: Deps): Bot {
   bot.callbackQuery(/^q:(\d+):(.+)$/s, (ctx) => search(ctx, ctx.match[2]!, Number(ctx.match[1])));
   bot.callbackQuery(/^day:([0-6])$/, (ctx) => showDay(ctx, Number(ctx.match[1])));
   bot.callbackQuery(/^a:(\d+)$/, (ctx) => sendDetails(ctx, Number(ctx.match[1])));
+
+  bot.callbackQuery(/^w:(\d+):(\d+)$/, async (ctx) => {
+    const anime = await details(Number(ctx.match[1]));
+    if (anime) await show(ctx, watchView(anime, Number(ctx.match[2])));
+  });
 
   bot.callbackQuery(/^(s|c|rel|rec):(\d+)$/, async (ctx) => {
     const anime = await details(Number(ctx.match[2]));

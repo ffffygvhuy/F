@@ -95,6 +95,18 @@ test('القصة والشخصيات والمشابه والأجزاء والجد
   }
 });
 
+test('شاهد الحلقات: مرتبة، بصفحات، ومن المنصات الرسمية فقط', async () => {
+  const t = await setup();
+  const first = (await t.press('w:5:1', 'private', true))[0]!;
+  assert.equal(first.method, 'sendMessage');
+  const urls = buttons(first.payload).flatMap((b) => b.url ?? []);
+  assert.equal(urls[0], 'https://cr.test/1');
+  assert.deepEqual(urls.slice(10), ['https://cr.test/x']);
+  const second = (await t.press('w:5:2'))[0]!;
+  assert.equal(second.method, 'editMessageText');
+  assert.equal(buttons(second.payload)[1]!.url, 'https://cr.test/12');
+});
+
 test('عطل AniList يعطي رسالة مفهومة ويغلق مؤشر الزر', async () => {
   const t = await setup({ anilistStatus: 500 });
   const calls = await t.press('l:top:1');

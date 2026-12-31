@@ -39,7 +39,20 @@ export type AnimeRelation = {
   node: Anime & { type: string };
 };
 
+export type ExternalLink = {
+  id: number;
+  site: string;
+  url: string | null;
+  type: string | null;
+  language: string | null;
+  isDisabled: boolean | null;
+};
+
+export type StreamingEpisode = { title: string | null; url: string | null; site: string | null };
+
 export type AnimeDetails = Anime & {
+  externalLinks: ExternalLink[] | null;
+  streamingEpisodes: StreamingEpisode[] | null;
   duration: number | null;
   season: string | null;
   popularity: number | null;

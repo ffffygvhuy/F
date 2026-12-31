@@ -1,104 +1,71 @@
 import { Link, useLocation } from 'wouter';
-import { Search, Heart, Home, Grid, Menu } from 'lucide-react';
+import { CalendarDays, Grid, Heart, Home, Search, Send } from 'lucide-react';
+import { SITE_NAME } from '@/hooks/usePageTitle';
+import { botLink } from '@/lib/telegram';
 import { cn } from '@/lib/utils';
-import { useState, useEffect } from 'react';
 
 const NAV_LINKS = [
   { href: '/', label: 'الرئيسية', icon: Home },
   { href: '/search', label: 'البحث', icon: Search },
   { href: '/categories', label: 'التصنيفات', icon: Grid },
+  { href: '/schedule', label: 'المواعيد', icon: CalendarDays },
   { href: '/favorites', label: 'المفضلة', icon: Heart },
 ];
 
 export function Navbar() {
   const [location] = useLocation();
-  const [scrolled, setScrolled] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const telegram = botLink();
 
-  useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 20);
-    };
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
-
-  // Close mobile menu on navigate
-  useEffect(() => {
-    setMobileMenuOpen(false);
-  }, [location]);
+  const links = (className: string, iconClassName: string) =>
+    NAV_LINKS.map(({ href, label, icon: Icon }) => {
+      const isActive = location === href;
+      return (
+        <Link
+          key={href}
+          href={href}
+          aria-current={isActive ? 'page' : undefined}
+          className={cn(
+            className,
+            'font-medium transition-colors',
+            isActive ? 'text-violet-300' : 'text-muted-foreground hover:text-foreground',
+          )}
+        >
+          <Icon className={iconClassName} />
+          {label}
+        </Link>
+      );
+    });
 
   return (
-    <header 
-      className={cn(
-        "fixed top-0 inset-x-0 z-50 transition-all duration-300 border-b",
-        scrolled 
-          ? "bg-background/80 backdrop-blur-lg border-border/50 shadow-sm" 
-          : "bg-transparent border-transparent"
-      )}
-    >
-      <div className="container mx-auto px-4 h-16 flex items-center justify-between">
-        <Link href="/" className="flex items-center gap-2 text-xl font-black text-primary hover:scale-105 transition-transform" data-testid="link-logo">
-          <span className="text-2xl">🎌</span>
-          <span className={cn(scrolled ? "text-foreground" : "text-white drop-shadow-md", "transition-colors")}>بوت الأنيمي</span>
-        </Link>
-
-        {/* Desktop Nav */}
-        <nav className="hidden md:flex items-center gap-6">
-          {NAV_LINKS.map(link => {
-            const Icon = link.icon;
-            const isActive = location === link.href || (link.href !== '/' && location.startsWith(link.href));
-            return (
-              <Link 
-                key={link.href} 
-                href={link.href}
-                className={cn(
-                  "flex items-center gap-2 text-sm font-medium transition-colors hover:text-primary",
-                  isActive 
-                    ? "text-primary" 
-                    : scrolled ? "text-muted-foreground" : "text-white/80 hover:text-white"
-                )}
-                data-testid={`link-nav-${link.href.replace('/', '') || 'home'}`}
-              >
-                <Icon className="w-4 h-4" />
-                {link.label}
-              </Link>
-            )
-          })}
-        </nav>
-
-        {/* Mobile Toggle */}
-        <button 
-          className={cn("md:hidden p-2 -mr-2", scrolled ? "text-foreground" : "text-white")}
-          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          data-testid="button-mobile-menu"
-        >
-          <Menu className="w-6 h-6" />
-        </button>
-      </div>
-
-      {/* Mobile Menu */}
-      {mobileMenuOpen && (
-        <div className="md:hidden absolute top-16 inset-x-0 bg-background/95 backdrop-blur-xl border-b border-border shadow-lg py-4 px-4 flex flex-col gap-4 animate-in slide-in-from-top-2">
-          {NAV_LINKS.map(link => {
-            const Icon = link.icon;
-            const isActive = location === link.href || (link.href !== '/' && location.startsWith(link.href));
-            return (
-              <Link 
-                key={link.href} 
-                href={link.href}
-                className={cn(
-                  "flex items-center gap-3 p-3 rounded-lg text-base font-medium transition-colors",
-                  isActive ? "bg-primary/10 text-primary" : "text-foreground hover:bg-muted"
-                )}
-              >
-                <Icon className="w-5 h-5" />
-                {link.label}
-              </Link>
-            )
-          })}
+    <>
+      <header className="fixed inset-x-0 top-0 z-50 border-b border-border/60 bg-background/90 backdrop-blur-lg">
+        <div className="container mx-auto flex h-16 items-center justify-between gap-6 px-4">
+          <Link href="/" className="text-xl font-black" data-testid="link-logo">
+            {SITE_NAME}
+          </Link>
+          <nav aria-label="التنقل الرئيسي" className="hidden items-center gap-6 md:flex">
+            {links('flex min-h-11 items-center gap-2 text-sm', 'h-4 w-4')}
+          </nav>
+          {telegram && (
+            <a
+              href={telegram}
+              target="_blank"
+              rel="noreferrer"
+              className="flex min-h-11 items-center gap-2 text-sm font-bold text-violet-300 hover:text-foreground"
+            >
+              <Send className="h-4 w-4" />
+              بوت تيليجرام
+            </a>
+          )}
         </div>
-      )}
-    </header>
+      </header>
+
+      <nav
+        aria-label="التنقل السفلي"
+        className="fixed inset-x-0 bottom-0 z-50 flex border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg md:hidden"
+      >
+        {links('flex h-16 flex-1 flex-col items-center justify-center gap-1 text-xs', 'h-5 w-5')}
+      </nav>
+    </>
   );
 }

@@ -16,6 +16,9 @@
   },
   "references": [
     {
+      "path": "../../lib/anilist"
+    },
+    {
       "path": "../../lib/api-client-react"
     }
   ]

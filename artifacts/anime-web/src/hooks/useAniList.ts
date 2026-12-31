@@ -1,170 +1,41 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { createAniListClient, type AnimeFilters } from '@workspace/anilist';
 
-const ANILIST_API_URL = 'https://graphql.anilist.co';
+const anilist = createAniListClient();
 
-export type AnimeTitle = {
-  romaji: string;
-  english: string;
-  native: string;
-};
-
-export type AnimeImage = {
-  large: string;
-  extraLarge: string;
-  medium?: string;
-};
-
-export type Anime = {
-  id: number;
-  title: AnimeTitle;
-  coverImage: AnimeImage;
-  bannerImage?: string;
-  episodes: number | null;
-  status: string;
-  seasonYear: number | null;
-  genres: string[];
-  averageScore: number | null;
-  popularity?: number;
-  description?: string;
-  studios?: { nodes: { name: string }[] };
-  characters?: { nodes: { name: { full: string }; image: { medium: string } }[] };
-  trailer?: { id: string; site: string };
-};
-
-export type AniListResponse<T> = {
-  data: T;
-};
-
-async function fetchAniList(query: string, variables: any = {}) {
-  const response = await fetch(ANILIST_API_URL, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Accept': 'application/json',
-    },
-    body: JSON.stringify({ query, variables }),
-  });
-
-  if (!response.ok) {
-    throw new Error('Failed to fetch from AniList');
-  }
-
-  const json = await response.json();
-  if (json.errors) {
-    throw new Error(json.errors[0].message);
-  }
-
-  return json.data;
-}
-
-const TRENDING_QUERY = `query {
-  Page(perPage: 20) {
-    media(sort: TRENDING_DESC, type: ANIME, status_in: [RELEASING, FINISHED]) {
-      id title { romaji english native } coverImage { large extraLarge } bannerImage
-      episodes status seasonYear genres averageScore popularity description
-    }
-  }
-}`;
-
-const POPULAR_QUERY = `query {
-  Page(perPage: 20) {
-    media(sort: POPULARITY_DESC, type: ANIME) {
-      id title { romaji english native } coverImage { large extraLarge } bannerImage
-      episodes status seasonYear genres averageScore popularity
-    }
-  }
-}`;
-
-const SEARCH_QUERY = `query ($search: String!) {
-  Page(perPage: 20) {
-    media(search: $search, type: ANIME, sort: SEARCH_MATCH) {
-      id title { romaji english native } coverImage { large extraLarge }
-      episodes status seasonYear genres averageScore
-    }
-  }
-}`;
-
-const ANIME_QUERY = `query ($id: Int!) {
-  Media(id: $id, type: ANIME) {
-    id title { romaji english native } coverImage { large extraLarge } bannerImage
-    episodes status seasonYear genres averageScore popularity description
-    studios { nodes { name } }
-    characters(sort: ROLE, perPage: 6) { nodes { name { full } image { medium } } }
-    trailer { id site }
-  }
-}`;
-
-const GENRE_QUERY = `query ($genre: String!) {
-  Page(perPage: 30) {
-    media(genre: $genre, type: ANIME, sort: POPULARITY_DESC) {
-      id title { romaji english native } coverImage { large }
-      episodes status seasonYear averageScore
-    }
-  }
-}`;
-
-export function useTrendingAnime() {
+export function useAnimeList(filters: AnimeFilters) {
   return useQuery({
-    queryKey: ['anime', 'trending'],
-    queryFn: async () => {
-      const data = await fetchAniList(TRENDING_QUERY);
-      return data.Page.media as Anime[];
-    },
+    queryKey: ['anime', 'list', filters],
+    queryFn: async ({ signal }) => (await anilist.list(filters, signal)).items,
   });
 }
 
-export function usePopularAnime() {
-  return useQuery({
-    queryKey: ['anime', 'popular'],
-    queryFn: async () => {
-      const data = await fetchAniList(POPULAR_QUERY);
-      return data.Page.media as Anime[];
-    },
-  });
-}
-
-export function useSearchAnime(searchQuery: string) {
-  return useQuery({
-    queryKey: ['anime', 'search', searchQuery],
-    queryFn: async () => {
-      if (!searchQuery) return [];
-      const data = await fetchAniList(SEARCH_QUERY, { search: searchQuery });
-      return data.Page.media as Anime[];
-    },
-    enabled: searchQuery.length > 0,
+export function useInfiniteAnime(filters: AnimeFilters) {
+  return useInfiniteQuery({
+    queryKey: ['anime', 'infinite', filters],
+    queryFn: ({ pageParam, signal }) =>
+      anilist.list({ ...filters, page: pageParam, perPage: 30 }, signal),
+    initialPageParam: 1,
+    getNextPageParam: (last) => (last.hasNextPage ? last.page + 1 : undefined),
+    // AniList قد يكرر نفس الأنمي بين صفحتين إذا تغير الترتيب أثناء التصفح.
+    select: (data) => [
+      ...new Map(data.pages.flatMap((p) => p.items).map((anime) => [anime.id, anime])).values(),
+    ],
+    placeholderData: keepPreviousData,
   });
 }
 
 export function useAnimeDetails(id: number) {
   return useQuery({
     queryKey: ['anime', 'details', id],
-    queryFn: async () => {
-      const data = await fetchAniList(ANIME_QUERY, { id });
-      return data.Media as Anime;
-    },
-    enabled: !!id,
+    queryFn: ({ signal }) => anilist.details(id, signal),
+    enabled: Number.isInteger(id) && id > 0,
   });
 }
 
-export function useAnimeByGenre(genre: string) {
+export function useAiring(range: { from: number; to: number }) {
   return useQuery({
-    queryKey: ['anime', 'genre', genre],
-    queryFn: async () => {
-      const data = await fetchAniList(GENRE_QUERY, { genre });
-      return data.Page.media as Anime[];
-    },
-    enabled: !!genre,
+    queryKey: ['anime', 'airing', range.from, range.to],
+    queryFn: ({ signal }) => anilist.airing(range, signal),
   });
-}
-
-// Utility to get the best title
-export function getDisplayTitle(title: AnimeTitle) {
-  return title.native || title.english || title.romaji;
-}
-
-export function getSubtitle(title: AnimeTitle) {
-  if (title.native) {
-    return title.english || title.romaji;
-  }
-  return title.romaji !== title.english ? title.romaji : '';
 }

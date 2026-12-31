@@ -1,64 +1,56 @@
 import { useMemo } from 'react';
-import { useTrendingAnime, usePopularAnime } from '@/hooks/useAniList';
+import { Link } from 'wouter';
+import { currentSeason, getArabicSeason, type AnimeFilters } from '@workspace/anilist';
+import { AnimeGrid } from '@/components/AnimeGrid';
 import { HeroBanner } from '@/components/HeroBanner';
-import { AnimeCard } from '@/components/AnimeCard';
-import { SkeletonCard } from '@/components/SkeletonCard';
+import { LoadError } from '@/components/Message';
+import { useAnimeList } from '@/hooks/useAniList';
+import { usePageTitle } from '@/hooks/usePageTitle';
+
+const TRENDING: AnimeFilters = { sort: 'TRENDING_DESC', perPage: 12 };
+const TOP: AnimeFilters = { sort: 'SCORE_DESC', perPage: 12 };
+
+function Section({ title, filters, href }: { title: string; filters: AnimeFilters; href: string }) {
+  const { data, isError, refetch } = useAnimeList(filters);
+  return (
+    <section>
+      <div className="mb-5 flex items-baseline justify-between gap-4">
+        <h2 className="text-2xl font-bold">{title}</h2>
+        <Link href={href} className="shrink-0 py-2 text-sm font-bold text-violet-300 hover:underline">
+          عرض الكل
+        </Link>
+      </div>
+      {isError && !data ? <LoadError onRetry={() => void refetch()} /> : <AnimeGrid items={data} />}
+    </section>
+  );
+}
 
 export function Home() {
-  const { data: trending, isLoading: trendingLoading } = useTrendingAnime();
-  const { data: popular, isLoading: popularLoading } = usePopularAnime();
+  usePageTitle();
+  const { data: trending, isError } = useAnimeList(TRENDING);
+  const season = useMemo(() => currentSeason(), []);
 
-  const heroAnime = useMemo(() => {
-    if (!trending || trending.length === 0) return null;
-    // Get a random anime that has a banner image if possible
-    const withBanner = trending.filter(a => a.bannerImage);
-    const pool = withBanner.length > 0 ? withBanner : trending;
-    return pool[Math.floor(Math.random() * Math.min(5, pool.length))];
+  const hero = useMemo(() => {
+    const pool = (trending ?? []).filter((a) => a.bannerImage).slice(0, 5);
+    return pool[Math.floor(Math.random() * pool.length)] ?? trending?.[0];
   }, [trending]);
 
   return (
-    <div className="min-h-screen pb-20">
-      {trendingLoading && !heroAnime ? (
-        <div className="w-full h-[60vh] sm:h-[75vh] bg-muted animate-pulse"></div>
+    <main>
+      {hero ? (
+        <HeroBanner anime={hero} />
       ) : (
-        heroAnime && <HeroBanner anime={heroAnime} />
+        <div className={isError ? 'h-24' : 'h-[60vh] animate-pulse bg-muted sm:h-[70vh]'} />
       )}
-
-      <main className="container mx-auto px-4 mt-12 space-y-16">
-        <section>
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-2xl sm:text-3xl font-bold text-foreground flex items-center gap-2">
-              <span className="w-2 h-8 bg-primary rounded-full"></span>
-              الأنيمي الشائع
-            </h2>
-          </div>
-          
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-6">
-            {trendingLoading
-              ? Array(10).fill(0).map((_, i) => <SkeletonCard key={i} />)
-              : trending?.slice(0, 10).map((anime, i) => (
-                  <AnimeCard key={anime.id} anime={anime} index={i} />
-                ))}
-          </div>
-        </section>
-
-        <section>
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-2xl sm:text-3xl font-bold text-foreground flex items-center gap-2">
-              <span className="w-2 h-8 bg-accent rounded-full"></span>
-              الأكثر شعبية
-            </h2>
-          </div>
-          
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-6">
-            {popularLoading
-              ? Array(10).fill(0).map((_, i) => <SkeletonCard key={i} />)
-              : popular?.slice(0, 10).map((anime, i) => (
-                  <AnimeCard key={anime.id} anime={anime} index={i} />
-                ))}
-          </div>
-        </section>
-      </main>
-    </div>
+      <div className="container mx-auto mt-10 space-y-14 px-4">
+        <Section title="الرائج الآن" filters={TRENDING} href="/search?sort=TRENDING_DESC" />
+        <Section
+          title={`أنمي ${getArabicSeason(season.season)} ${season.seasonYear}`}
+          filters={{ ...season, sort: 'POPULARITY_DESC', perPage: 12 }}
+          href={`/search?season=${season.season}&year=${season.seasonYear}`}
+        />
+        <Section title="الأعلى تقييماً" filters={TOP} href="/search?sort=SCORE_DESC" />
+      </div>
+    </main>
   );
 }

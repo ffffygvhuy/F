@@ -1,62 +1,59 @@
-import { useState, useEffect, useCallback } from 'react';
-import { Anime } from './useAniList';
+import { useCallback, useSyncExternalStore } from 'react';
+import type { Anime } from '@workspace/anilist';
 
 const FAVORITES_KEY = 'anime-favorites';
+const EMPTY: Anime[] = [];
+
+// مصدر واحد لكل البطاقات. لو احتفظت كل بطاقة بنسختها، تكتب الواحدة فوق إضافات الأخرى.
+let favorites = read();
+const listeners = new Set<() => void>();
+
+function read(): Anime[] {
+  try {
+    const stored: unknown = JSON.parse(localStorage.getItem(FAVORITES_KEY) ?? '[]');
+    return Array.isArray(stored) ? stored : EMPTY;
+  } catch {
+    return EMPTY;
+  }
+}
+
+function set(next: Anime[]) {
+  favorites = next;
+  listeners.forEach((notify) => notify());
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+}
+
+window.addEventListener('storage', (event) => {
+  // key يكون null عند مسح التخزين كاملاً من تبويب آخر.
+  if (event.key === FAVORITES_KEY || event.key === null) set(read());
+});
+
+/** نحفظ حقول البطاقة فقط، بدون الشخصيات والوصف. */
+function toCard(anime: Anime): Anime {
+  const { id, title, coverImage, format, episodes, status, seasonYear, genres, averageScore } = anime;
+  return { id, title, coverImage, format, episodes, status, seasonYear, genres, averageScore };
+}
 
 export function useFavorites() {
-  const [favorites, setFavorites] = useState<Anime[]>([]);
+  const current = useSyncExternalStore(subscribe, () => favorites);
 
-  useEffect(() => {
+  const isFavorite = useCallback((id: number) => current.some((f) => f.id === id), [current]);
+
+  const toggleFavorite = useCallback((anime: Anime) => {
+    const next = favorites.some((f) => f.id === anime.id)
+      ? favorites.filter((f) => f.id !== anime.id)
+      : [...favorites, toCard(anime)];
+    set(next);
     try {
-      const stored = localStorage.getItem(FAVORITES_KEY);
-      if (stored) {
-        setFavorites(JSON.parse(stored));
-      }
-    } catch (e) {
-      console.error('Failed to parse favorites from local storage');
+      localStorage.setItem(FAVORITES_KEY, JSON.stringify(next));
+    } catch {
+      // التخزين ممتلئ أو ممنوع: تبقى المفضلة لهذه الزيارة فقط.
     }
   }, []);
 
-  const addFavorite = useCallback((anime: Anime) => {
-    setFavorites((prev) => {
-      if (prev.some((f) => f.id === anime.id)) return prev;
-      const updated = [...prev, anime];
-      localStorage.setItem(FAVORITES_KEY, JSON.stringify(updated));
-      return updated;
-    });
-  }, []);
-
-  const removeFavorite = useCallback((id: number) => {
-    setFavorites((prev) => {
-      const updated = prev.filter((f) => f.id !== id);
-      localStorage.setItem(FAVORITES_KEY, JSON.stringify(updated));
-      return updated;
-    });
-  }, []);
-
-  const isFavorite = useCallback(
-    (id: number) => {
-      return favorites.some((f) => f.id === id);
-    },
-    [favorites]
-  );
-
-  const toggleFavorite = useCallback(
-    (anime: Anime) => {
-      if (isFavorite(anime.id)) {
-        removeFavorite(anime.id);
-      } else {
-        addFavorite(anime);
-      }
-    },
-    [isFavorite, addFavorite, removeFavorite]
-  );
-
-  return {
-    favorites,
-    addFavorite,
-    removeFavorite,
-    isFavorite,
-    toggleFavorite,
-  };
+  return { favorites: current, isFavorite, toggleFavorite };
 }

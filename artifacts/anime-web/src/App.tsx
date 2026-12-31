@@ -1,49 +1,66 @@
+import { useEffect } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Route, Switch, Router as WouterRouter, Link } from 'wouter';
+import { AniListError } from '@workspace/anilist';
+import { Link, Route, Router as WouterRouter, Switch, useLocation } from 'wouter';
+import { BUTTON, Message } from '@/components/Message';
 import { Navbar } from '@/components/Navbar';
-import { Home } from '@/pages/Home';
-import { Search } from '@/pages/Search';
+import { usePageTitle } from '@/hooks/usePageTitle';
+import { AnimePage } from '@/pages/AnimePage';
 import { Categories } from '@/pages/Categories';
 import { Favorites } from '@/pages/Favorites';
-import { AnimePage } from '@/pages/AnimePage';
+import { Home } from '@/pages/Home';
+import { Schedule } from '@/pages/Schedule';
+import { Search } from '@/pages/Search';
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      // AniList يحدد الطلبات في الدقيقة، فلا نعيد الجلب بلا داعٍ.
+      staleTime: 5 * 60 * 1000,
+      refetchOnWindowFocus: false,
+      retry: (failures, error) =>
+        failures < 2 && !(error instanceof AniListError && error.status >= 400 && error.status < 500),
+    },
+  },
+});
 
 function NotFound() {
+  usePageTitle('الصفحة غير موجودة');
   return (
-    <div className="min-h-screen pt-24 flex flex-col items-center justify-center text-center px-4">
-      <div className="text-8xl mb-6">🏜️</div>
-      <h2 className="text-3xl font-bold mb-4 text-foreground">الصفحة غير موجودة</h2>
-      <p className="text-muted-foreground mb-8 text-lg">عذراً، يبدو أنك ضللت الطريق في الفضاء السحيق.</p>
-      <Link href="/" className="bg-primary hover:bg-primary/90 text-primary-foreground px-8 py-3 rounded-full font-bold transition-transform hover:scale-105 shadow-lg shadow-primary/20">
-        العودة للرئيسية
-      </Link>
-    </div>
+    <main className="pt-24">
+      <Message title="الصفحة غير موجودة" text="الرابط خاطئ أو أن الصفحة حُذفت.">
+        <Link href="/" className={BUTTON}>
+          العودة للرئيسية
+        </Link>
+      </Message>
+    </main>
   );
 }
 
-function Router() {
-  return (
-    <Switch>
-      <Route path="/" component={Home} />
-      <Route path="/search" component={Search} />
-      <Route path="/categories" component={Categories} />
-      <Route path="/favorites" component={Favorites} />
-      <Route path="/anime/:id" component={AnimePage} />
-      <Route component={NotFound} />
-    </Switch>
-  );
+function ScrollToTop() {
+  const [location] = useLocation();
+  useEffect(() => window.scrollTo(0, 0), [location]);
+  return null;
 }
 
-function App() {
+export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
+        <ScrollToTop />
         <Navbar />
-        <Router />
+        <div className="min-h-dvh pb-28 md:pb-16">
+          <Switch>
+            <Route path="/" component={Home} />
+            <Route path="/search" component={Search} />
+            <Route path="/categories" component={Categories} />
+            <Route path="/schedule" component={Schedule} />
+            <Route path="/favorites" component={Favorites} />
+            <Route path="/anime/:id" component={AnimePage} />
+            <Route component={NotFound} />
+          </Switch>
+        </div>
       </WouterRouter>
     </QueryClientProvider>
   );
 }
-
-export default App;
